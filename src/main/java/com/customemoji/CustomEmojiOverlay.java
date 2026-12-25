@@ -2,8 +2,8 @@ package com.customemoji;
 
 import com.customemoji.animation.AnimationManager;
 import com.customemoji.animation.GifAnimation;
-import com.customemoji.event.AfterEmojisLoaded;
 import com.customemoji.event.OpenConfigRequested;
+import com.customemoji.io.EmojiLoader;
 import com.customemoji.model.AnimatedEmoji;
 import com.customemoji.model.Emoji;
 import com.customemoji.model.Lifecycle;
@@ -56,7 +56,8 @@ class CustomEmojiOverlay extends OverlayPanel implements Lifecycle
     @Inject
     private AnimationManager animationManager;
 
-    private Map<String, Emoji> emojis = new HashMap<>();
+    @Inject
+    private EmojiLoader emojiLoader;
 
     @Inject
     private EventBus eventBus;
@@ -85,12 +86,6 @@ class CustomEmojiOverlay extends OverlayPanel implements Lifecycle
     {
         super(plugin);
         this.getMenuEntries().add(new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, "Configure", "Custom Emoji overlay"));
-    }
-    
-    @Subscribe
-	public void onAfterEmojisLoaded(AfterEmojisLoaded event)
-    {
-        this.emojis = event.getEmojis();
     }
     
     @Subscribe
@@ -276,7 +271,7 @@ class CustomEmojiOverlay extends OverlayPanel implements Lifecycle
 
         // Get all matching entries (excluding disabled emojis)
         List<Map.Entry<String, Emoji>> matchingEntries = new ArrayList<>();
-        for (Map.Entry<String, Emoji> entry : this.emojis.entrySet())
+        for (Map.Entry<String, Emoji> entry : this.emojiLoader.getEmojis().entrySet())
         {
             String emojiName = entry.getKey();
             boolean isDisabled = disabledEmojis.contains(emojiName);
