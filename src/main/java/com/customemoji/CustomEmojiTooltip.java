@@ -4,7 +4,7 @@ import javax.annotation.Nullable;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
-import com.customemoji.event.AfterEmojisLoaded;
+import com.customemoji.io.EmojiLoader;
 import com.customemoji.model.Emoji;
 import com.customemoji.model.Lifecycle;
 import com.customemoji.service.EmojiStateManager;
@@ -29,9 +29,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Slf4j
 @Singleton
@@ -49,7 +47,8 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
     @Inject
     private OverlayManager overlayManager;
 
-    private Map<String, Emoji> emojis = new HashMap<>();
+    @Inject
+    private EmojiLoader emojiLoader;
 
     @Inject
     private EmojiStateManager emojiStateManager;
@@ -74,12 +73,6 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
     public boolean isEnabled(CustomEmojiConfig config)
     {
         return config.showEmojiTooltips();
-    }
-
-    @Subscribe
-    public void onAfterEmojisLoaded(AfterEmojisLoaded event)
-    {
-        this.emojis = event.getEmojis();
     }
 
     @Override
@@ -164,7 +157,7 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
             id -> PluginUtils.getEmojiDimension(this.client.getModIcons(), id)
         );
 
-        this.linkZeroWidthEmojisToTarget(positions);
+        PluginUtils.linkZeroWidthEmojisToTarget(positions, this.emojiLoader.getEmojiLookup());
 
         List<String> emojiNames = new ArrayList<>();
         for (EmojiPosition position : positions)
@@ -192,27 +185,6 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
         return emojiNames;
     }
 
-    private void linkZeroWidthEmojisToTarget(List<EmojiPosition> positions)
-    {
-        Rectangle lastBaseEmojiBounds = null;
-
-        for (EmojiPosition position : positions)
-        {
-            Emoji emoji = PluginUtils.findEmojiByImageId(position.getImageId(), this.emojis);
-            boolean isZeroWidth = PluginUtils.isZeroWidthId(emoji, position.getImageId());
-
-            if (isZeroWidth)
-            {
-                position.setBaseEmojiBounds(lastBaseEmojiBounds);
-            }
-
-            if (!isZeroWidth && emoji != null)
-            {
-                lastBaseEmojiBounds = position.getBounds();
-            }
-        }
-    }
-
     private boolean isPositionHovered(EmojiPosition position, Point mousePoint)
     {
         if (position.hasBaseEmojiBounds())
@@ -224,7 +196,7 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
 
     private String findEmojiNameById(int imageId)
     {
-        Emoji emoji = PluginUtils.findEmojiByImageId(imageId, this.emojis);
+        Emoji emoji = this.emojiLoader.getEmojiLookup().get(imageId);
         if (emoji != null)
         {
             return emoji.getText();
@@ -262,7 +234,7 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
     @Subscribe
     public void onMenuOpened(MenuOpened event)
     {
-        if (this.emojis == null || this.emojis.isEmpty())
+        if (this.emojiLoader.getEmojis().isEmpty())
         {
             return;
         }    
@@ -286,7 +258,7 @@ public class CustomEmojiTooltip extends Overlay implements Lifecycle
         List<String> customEmojis = new ArrayList<>();
         for (String name : emojiNames)
         {
-            boolean isCustomEmoji = this.emojis.containsKey(name.toLowerCase());
+            boolean isCustomEmoji = this.emojiLoader.getEmojis().containsKey(name.toLowerCase());
             if (isCustomEmoji)
             {
                 customEmojis.add(name);

@@ -106,7 +106,8 @@ public abstract class EmojiWidgetRenderer extends EmojiRendererBase
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (this.emojisSupplier == null)
+		Map<Integer, Emoji> emojiLookup = this.emojiLoader.getEmojiLookup();
+		if (emojiLookup.isEmpty())
 		{
 			return null;
 		}
@@ -128,8 +129,6 @@ public abstract class EmojiWidgetRenderer extends EmojiRendererBase
 		{
 			return null;
 		}
-
-		Map<Integer, Emoji> emojiLookup = this.getOrBuildEmojiLookup();
 
 		this.visibleEmojiIds.clear();
 		Shape originalClip = graphics.getClip();
@@ -220,8 +219,7 @@ public abstract class EmojiWidgetRenderer extends EmojiRendererBase
 			imageId -> PluginUtils.getEmojiDimension(this.client.getModIcons(), imageId)
 		);
 
-		Map<Integer, Emoji> emojiLookup = this.getOrBuildEmojiLookup();
-		PluginUtils.linkZeroWidthEmojisToTarget(positions, emojiLookup);
+		PluginUtils.linkZeroWidthEmojisToTarget(positions, this.emojiLoader.getEmojiLookup());
 
 		this.positionCache.put(cacheKey, positions);
 

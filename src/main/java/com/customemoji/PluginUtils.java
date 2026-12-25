@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -171,16 +170,11 @@ public final class PluginUtils
 		return result;
 	}
 
-	public static Map<Integer, Emoji> buildEmojiLookup(Supplier<Map<String, Emoji>> emojisSupplier)
+	public static Map<Integer, Emoji> buildEmojiLookup(Map<String, Emoji> emojis)
 	{
 		Map<Integer, Emoji> lookup = new HashMap<>();
 
-		if (emojisSupplier == null)
-		{
-			return lookup;
-		}
-
-		for (Emoji emoji : emojisSupplier.get().values())
+		for (Emoji emoji : emojis.values())
 		{
 			int imageId = emoji.getIconId();
 			if (imageId < 0)
@@ -236,25 +230,6 @@ public final class PluginUtils
 				lastBaseEmojiBounds = position.getBounds();
 			}
 		}
-	}
-
-	public static Emoji findEmojiByImageId(int imageId, Map<String, Emoji> emojis)
-	{
-		for (Emoji emoji : emojis.values())
-		{
-			if (emoji.getIconId() == imageId)
-			{
-				return emoji;
-			}
-
-			int zeroWidthImageId = emoji.getZeroWidthIconId();
-			if (zeroWidthImageId >= 0 && zeroWidthImageId == imageId)
-			{
-				return emoji;
-			}
-		}
-
-		return null;
 	}
 
 	public static boolean getIsMouseInWidget(Client client, Widget widget)
