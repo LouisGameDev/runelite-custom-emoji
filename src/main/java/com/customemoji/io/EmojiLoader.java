@@ -19,6 +19,8 @@ import com.customemoji.service.SeasonalEmojiManager;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.client.RuneLite;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
@@ -63,6 +65,9 @@ public class EmojiLoader implements Lifecycle
 		String extension = name.substring(dotIndex + 1);
 		return SUPPORTED_IMAGE_EXTENSIONS.contains(extension);
 	}
+
+	@Inject
+	private Client client;
 
 	@Inject
 	private ClientThread clientThread;
@@ -253,6 +258,11 @@ public class EmojiLoader implements Lifecycle
 			CountDownLatch latch = new CountDownLatch(1);
 			this.clientThread.invokeLater(() ->
 			{
+				if (this.client.getGameState().getState() < GameState.LOGIN_SCREEN.getState())
+				{
+					return false;
+				}
+
 				try
 				{
 					for (int i = 0; i < loadedDtos.size(); i++)
@@ -271,6 +281,8 @@ public class EmojiLoader implements Lifecycle
 				{
 					latch.countDown();
 				}
+
+				return true;
 			});
 
 			latch.await();
