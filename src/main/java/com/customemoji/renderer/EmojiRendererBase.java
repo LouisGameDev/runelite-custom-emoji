@@ -6,6 +6,7 @@ import com.customemoji.PluginUtils;
 import com.customemoji.animation.AnimationManager;
 import com.customemoji.animation.GifAnimation;
 import com.customemoji.event.AfterEmojisLoaded;
+import com.customemoji.io.EmojiLoader;
 import com.customemoji.model.AnimatedEmoji;
 import com.customemoji.model.Emoji;
 import com.customemoji.model.Lifecycle;
@@ -28,7 +29,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 public abstract class EmojiRendererBase extends Overlay implements Lifecycle
 {
@@ -39,6 +39,9 @@ public abstract class EmojiRendererBase extends Overlay implements Lifecycle
 	protected AnimationManager animationManager;
 
 	@Inject
+	protected EmojiLoader emojiLoader;
+
+	@Inject
 	private OverlayManager overlayManager;
 
 	protected final Client client;
@@ -46,12 +49,8 @@ public abstract class EmojiRendererBase extends Overlay implements Lifecycle
 
 	protected final Map<Integer, Long> emojiFirstSeenTime = new HashMap<>();
 
-	protected Supplier<Map<String, Emoji>> emojisSupplier;
 	protected Function<AnimatedEmoji, GifAnimation> animationLoader;
 	protected Consumer<Integer> markVisibleCallback;
-
-	private Map<Integer, Emoji> cachedEmojiLookup = null;
-	private int cachedEmojiCount = -1;
 
 	private Set<String> cachedDisabledEmojis = null;
 	private String cachedDisabledEmojisConfig = null;
@@ -88,8 +87,6 @@ public abstract class EmojiRendererBase extends Overlay implements Lifecycle
 	@Subscribe
 	public void onAfterEmojisLoaded(AfterEmojisLoaded event)
 	{
-		Map<String, Emoji> emojis = event.getEmojis();
-		this.emojisSupplier = () -> emojis;
 		this.resetCache();
 	}
 
@@ -119,8 +116,6 @@ public abstract class EmojiRendererBase extends Overlay implements Lifecycle
 
 	public void resetCache()
 	{
-		this.cachedEmojiLookup = null;
-		this.cachedEmojiCount = -1;
 	}
 
 	protected BufferedImage resolveEmojiImage(Emoji emoji, int emojiId, Set<Integer> visibleEmojiIds)
@@ -207,26 +202,6 @@ public abstract class EmojiRendererBase extends Overlay implements Lifecycle
 
 	protected void onRenderComplete()
 	{
-	}
-
-	protected Map<Integer, Emoji> getOrBuildEmojiLookup()
-	{
-		if (this.emojisSupplier == null)
-		{
-			return new HashMap<>();
-		}
-
-		Map<String, Emoji> emojis = this.emojisSupplier.get();
-		int currentEmojiCount = emojis.size();
-
-		boolean needsRebuild = this.cachedEmojiLookup == null || this.cachedEmojiCount != currentEmojiCount;
-		if (needsRebuild)
-		{
-			this.cachedEmojiLookup = PluginUtils.buildEmojiLookup(this.emojisSupplier);
-			this.cachedEmojiCount = currentEmojiCount;
-		}
-
-		return this.cachedEmojiLookup;
 	}
 
 	private Set<String> getDisabledEmojisSet()

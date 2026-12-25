@@ -42,7 +42,8 @@ public class OverheadEmojiRenderer extends EmojiRendererBase
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (this.emojisSupplier == null)
+		Map<Integer, Emoji> emojiLookup = this.emojiLoader.getEmojiLookup();
+		if (emojiLookup.isEmpty())
 		{
 			return null;
 		}
@@ -54,7 +55,6 @@ public class OverheadEmojiRenderer extends EmojiRendererBase
 			return null;
 		}
 
-		Map<Integer, Emoji> emojiLookup = PluginUtils.buildEmojiLookup(this.emojisSupplier);
 		Set<Integer> visibleEmojiIds = new HashSet<>();
 
 		for (Player player : players)

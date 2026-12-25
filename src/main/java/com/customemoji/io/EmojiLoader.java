@@ -86,6 +86,9 @@ public class EmojiLoader implements Lifecycle
 	protected final Map<String, Emoji> emojis = new ConcurrentHashMap<>();
 
 	@Getter
+	private volatile Map<Integer, Emoji> emojiLookup = Collections.emptyMap();
+
+	@Getter
 	private final List<String> errors = Collections.synchronizedList(new ArrayList<>());
 
 	public final AtomicBoolean isLoading = new AtomicBoolean(false);
@@ -111,6 +114,7 @@ public class EmojiLoader implements Lifecycle
 	{
 		this.eventBus.unregister(this);
 		this.emojis.clear();
+		this.updateEmojiLookup();
 		if (this.executor != null)
 		{
 			this.executor.shutdownNow();
@@ -198,6 +202,7 @@ public class EmojiLoader implements Lifecycle
 			if (emoji != null)
 			{
 				this.emojis.put(emojiName, emoji);
+				this.updateEmojiLookup();
 				this.eventBus.post(new AfterEmojisLoaded(this.emojis));
 			}
 		});
@@ -266,6 +271,7 @@ public class EmojiLoader implements Lifecycle
 					}
 
 					this.emojis.keySet().removeIf(name -> !namesOnDisk.contains(name));
+					this.updateEmojiLookup();
 				}
 				finally
 				{
@@ -286,6 +292,11 @@ public class EmojiLoader implements Lifecycle
 			this.eventBus.post(new LoadingProgress(LoadingStage.COMPLETE, 0, 0, null));
 			this.eventBus.post(new AfterEmojisLoaded(this.emojis));
 		}
+	}
+
+	private void updateEmojiLookup()
+	{
+		this.emojiLookup = Collections.unmodifiableMap(PluginUtils.buildEmojiLookup(this.emojis));
 	}
 
 	private Emoji registerEmoji(EmojiDto dto)
